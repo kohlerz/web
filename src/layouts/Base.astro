@@ -1,0 +1,60 @@
+---
+import '../styles/global.css';
+
+interface Props { title?: string; description?: string; image?: string }
+const { title, description = 'Projects and writing from Kohler Zuehlke, a professional tinkerer.', image } = Astro.props;
+const fullTitle = title ? `${title} | Kohler Z` : 'Kohler Z';
+const path = Astro.url.pathname;
+const nav = [
+  ['/', 'Projects'],
+  ['/photos/', 'Photos'],
+  ['/about/', 'About'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>" />
+    <link rel="alternate" type="application/rss+xml" title="Kohler Z" href="/rss.xml" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">Kohler<span>.</span>Z</a>
+        <nav>
+          {nav.map(([href, label]) => (
+            <a href={href} aria-current={(href === '/' ? path === '/' || path.startsWith('/projects/') : path.startsWith(href)) ? 'page' : undefined}>{label}</a>
+          ))}
+        </nav>
+        <button class="icon-btn" id="theme-toggle" aria-label="Toggle dark mode">◐</button>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>© {new Date().getFullYear()} Kohler Zuehlke</span>
+        <a href="/rss.xml">RSS</a>
+      </div>
+    </footer>
+    <script>
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch {}
+      });
+    </script>
+  </body>
+</html>

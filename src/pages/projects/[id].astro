@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from 'astro:content';
+import { getImage } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import Lightbox from '../../components/Lightbox.astro';
+
+export async function getStaticPaths() {
+  const all = (await getCollection('projects', (p) => !p.data.draft)).sort(
+    (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
+  );
+  return all.map((project, i) => ({
+    params: { id: project.id },
+    props: { project, newer: all[i - 1], older: all[i + 1] },
+  }));
+}
+
+const { project, newer, older } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(project);
+const { title, date, summary, tags, cover, coverAlt } = project.data;
+const og = await getImage({ src: cover, width: 1200, format: 'jpg' });
+const toc = headings.filter((h) => h.depth <= 3);
+const minutes = Math.max(1, Math.round((project.body ?? '').split(/\s+/).length / 220));
+---
+<Base title={title} description={summary} image={og.src}>
+  <div class="progress" id="progress"></div>
+  <div class="wrap">
+    <header class="article-head">
+      <a href="/" class="meta">← All projects</a>
+      <h1>{title}</h1>
+      <p class="meta">
+        {date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' })} · {minutes} min read
+      </p>
+      <div class="tags">{tags.map((t) => <a class="tag" href={`/?tag=${encodeURIComponent(t)}`}>{t}</a>)}</div>
+    </header>
+
+    <div class="article-layout">
+      <article class="prose" id="prose"><Content /></article>
+      {toc.length > 0 && (
+        <aside class="toc" aria-label="On this page">
+          <h2>On this page</h2>
+          {toc.map((h) => <a href={`#${h.slug}`}>{h.text}</a>)}
+        </aside>
+      )}
+    </div>
+
+    <nav class="pager" aria-label="More projects">
+      <span>{older && <a href={`/projects/${older.id}/`}>← {older.data.title}</a>}</span>
+      <span>{newer && <a href={`/projects/${newer.id}/`}>{newer.data.title} →</a>}</span>
+    </nav>
+  </div>
+  <Lightbox selector=".prose" />
+</Base>
+
+<script>
+  const bar = document.getElementById('progress')!;
+  const article = document.getElementById('prose')!;
+  addEventListener('scroll', () => {
+    const r = article.getBoundingClientRect();
+    const pct = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight * 0.6)));
+    bar.style.width = `${pct * 100}%`;
+  }, { passive: true });
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  const targets = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean) as HTMLElement[];
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) {
+      links.forEach((a) => a.classList.toggle('active', a.hash === `#${e.target.id}`));
+    }
+  }, { rootMargin: '-80px 0px -70% 0px' });
+  targets.forEach((t) => io.observe(t));
+</script>

@@ -1,0 +1,12 @@
+---
+// Interactive 3D viewer for a .glb model. Drop the file in /public/models/ and use it in an .mdx post:
+//   import ModelViewer from '../../components/ModelViewer.astro';
+//   <ModelViewer src="/models/buzzer.glb" alt="Buzzer baton CAD" />
+// Export from Fusion/SOLIDWORKS as glTF/GLB (or convert STEP/STL with Blender).
+interface Props { src: string; alt: string; poster?: string }
+const { src, alt, poster } = Astro.props;
+---
+<model-viewer class="model" src={src} alt={alt} poster={poster} camera-controls auto-rotate shadow-intensity="1" loading="lazy"></model-viewer>
+<script>
+  import('@google/model-viewer');
+</script>

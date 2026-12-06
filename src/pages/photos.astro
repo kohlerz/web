@@ -1,0 +1,32 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Lightbox from '../components/Lightbox.astro';
+
+const modules = import.meta.glob<{ default: ImageMetadata }>('../assets/**/*.{jpg,jpeg,png}', { eager: true });
+const photos = await Promise.all(
+  Object.entries(modules).sort(([a], [b]) => a.localeCompare(b)).map(async ([path, m]) => {
+    const thumb = await getImage({ src: m.default, width: 640 });
+    const full = await getImage({ src: m.default, width: 2200 });
+    const album = path.split('/')[2];
+    return { thumb, full: full.src, alt: `Photo from ${album}` };
+  }),
+);
+---
+<Base title="Photos" description="Pictures of things I've built and places I've been.">
+  <div class="wrap">
+    <header class="article-head">
+      <h1>Photos</h1>
+      <p class="meta">{photos.length} pictures from projects. Click to enlarge, use the arrow keys to browse.</p>
+    </header>
+    <div class="gallery" id="gallery">
+      {photos.map((p) => (
+        <button type="button" aria-label="Open photo">
+          <img src={p.thumb.src} width={p.thumb.attributes.width} height={p.thumb.attributes.height}
+               alt={p.alt} data-full={p.full} loading="lazy" decoding="async" />
+        </button>
+      ))}
+    </div>
+  </div>
+  <Lightbox selector="#gallery" />
+</Base>

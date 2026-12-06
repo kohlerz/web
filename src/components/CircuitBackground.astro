@@ -1,0 +1,82 @@
+---
+// Decorative animated PCB traces with pulses travelling along them.
+---
+<canvas id="circuit" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.getElementById('circuit') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STEP = 28;
+  type Pt = [number, number];
+  let traces: { pts: Pt[]; len: number; speed: number; t: number }[] = [];
+  let w = 0, h = 0;
+
+  function makeTrace(): Pt[] {
+    let x = Math.round((Math.random() * w) / STEP) * STEP;
+    let y = Math.round((Math.random() * h) / STEP) * STEP;
+    const pts: Pt[] = [[x, y]];
+    let horiz = Math.random() < 0.5;
+    for (let n = 0; n < 6; n++) {
+      const d = (1 + Math.floor(Math.random() * 5)) * STEP * (Math.random() < 0.5 ? -1 : 1);
+      if (horiz) x += d; else y += d;
+      pts.push([x, y]);
+      horiz = !horiz;
+    }
+    return pts;
+  }
+  const length = (p: Pt[]) => p.slice(1).reduce((s, q, k) => s + Math.abs(q[0] - p[k][0]) + Math.abs(q[1] - p[k][1]), 0);
+  function pointAt(p: Pt[], dist: number): Pt {
+    for (let k = 1; k < p.length; k++) {
+      const seg = Math.abs(p[k][0] - p[k - 1][0]) + Math.abs(p[k][1] - p[k - 1][1]);
+      if (dist <= seg) {
+        const f = dist / seg;
+        return [p[k - 1][0] + (p[k][0] - p[k - 1][0]) * f, p[k - 1][1] + (p[k][1] - p[k - 1][1]) * f];
+      }
+      dist -= seg;
+    }
+    return p[p.length - 1];
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = devicePixelRatio || 1;
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    traces = Array.from({ length: Math.round((w * h) / 22000) }, () => {
+      const pts = makeTrace();
+      return { pts, len: length(pts) || 1, speed: 40 + Math.random() * 60, t: Math.random() };
+    });
+    draw(0);
+  }
+
+  const color = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  let last = 0;
+  function draw(now: number) {
+    const dt = last ? (now - last) / 1000 : 0;
+    last = now;
+    ctx.clearRect(0, 0, w, h);
+    const line = color('--border'), glow = color('--accent');
+    for (const tr of traces) {
+      ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.beginPath();
+      tr.pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+      ctx.fillStyle = line;
+      for (const [x, y] of [tr.pts[0], tr.pts[tr.pts.length - 1]]) { ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 6.3); ctx.fill(); }
+      tr.t = (tr.t + (dt * tr.speed) / tr.len) % 1;
+      const [px, py] = pointAt(tr.pts, tr.t * tr.len);
+      ctx.fillStyle = glow; ctx.shadowColor = glow; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(px, py, 3, 0, 6.3); ctx.fill(); ctx.shadowBlur = 0;
+    }
+    if (!reduce) requestAnimationFrame(draw);
+  }
+
+  resize();
+  addEventListener('resize', resize);
+  if (!reduce) requestAnimationFrame(draw);
+</script>
+
+<style>
+  canvas { opacity: 0.7; mask-image: linear-gradient(to right, transparent 0%, #000 55%); }
+</style>

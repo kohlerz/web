@@ -1,0 +1,45 @@
+---
+// Click any <img> inside an element matching `selector` to open it full-size.
+// An image may set data-full to point at a larger version of itself.
+interface Props { selector: string }
+const { selector } = Astro.props;
+---
+<dialog class="lightbox" id="lightbox" aria-label="Image viewer" data-selector={selector}>
+  <div class="stage" id="lb-stage">
+    <figure style="margin:0;text-align:center">
+      <img id="lb-img" alt="" />
+      <figcaption class="cap" id="lb-cap"></figcaption>
+    </figure>
+  </div>
+  <button class="close" aria-label="Close">×</button>
+  <button class="prev" aria-label="Previous">‹</button>
+  <button class="next" aria-label="Next">›</button>
+</dialog>
+
+<script>
+  const dlg = document.getElementById('lightbox') as HTMLDialogElement;
+  const big = document.getElementById('lb-img') as HTMLImageElement;
+  const cap = document.getElementById('lb-cap')!;
+  const imgs = [...document.querySelectorAll<HTMLImageElement>(`${dlg.dataset.selector} img`)];
+  let i = 0;
+
+  const show = (n: number) => {
+    i = (n + imgs.length) % imgs.length;
+    const src = imgs[i];
+    big.src = src.dataset.full ?? src.currentSrc ?? src.src;
+    big.alt = src.alt;
+    cap.textContent = src.alt;
+  };
+  imgs.forEach((img, n) => {
+    const open = () => { show(n); dlg.showModal(); };
+    (img.closest('button') ?? img).addEventListener('click', open);
+  });
+  dlg.querySelector('.close')!.addEventListener('click', () => dlg.close());
+  dlg.querySelector('.prev')!.addEventListener('click', () => show(i - 1));
+  dlg.querySelector('.next')!.addEventListener('click', () => show(i + 1));
+  dlg.querySelector('#lb-stage')!.addEventListener('click', (e) => { if (e.target === e.currentTarget) dlg.close(); });
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'ArrowRight') show(i + 1);
+  });
+</script>

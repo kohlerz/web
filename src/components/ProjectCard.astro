@@ -1,0 +1,17 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+interface Props { project: CollectionEntry<'projects'> }
+const { project } = Astro.props;
+const { title, date, summary, tags, cover, coverAlt } = project.data;
+---
+<a class="card" href={`/projects/${project.id}/`}
+   data-tags={tags.join('|')} data-search={`${title} ${summary} ${tags.join(' ')}`.toLowerCase()}>
+  <div class="thumb"><Image src={cover} alt={coverAlt} width={640} height={400} widths={[320, 640]} sizes="(max-width: 700px) 100vw, 340px" loading="lazy" /></div>
+  <div class="body">
+    <span class="meta">{date.getUTCFullYear()}</span>
+    <h3>{title}</h3>
+    <p>{summary}</p>
+    <div class="tags">{tags.map((t) => <span class="tag">{t}</span>)}</div>
+  </div>
+</a>

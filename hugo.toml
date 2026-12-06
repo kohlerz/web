@@ -1,8 +1,0 @@
-baseURL = 'https://kohlerz.com/'
-languageCode = 'en-us'
-title = 'Kohler Z'
-theme = 'beautifulhugo'
-
-[Params]
-  mainSections = ["posts"]
-  subtitle = "Professional Tinkerer"
